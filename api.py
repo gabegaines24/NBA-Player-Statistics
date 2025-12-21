@@ -13,14 +13,14 @@ from datetime import datetime
 import traceback
 
 from src.data_collection.nba_api_collector import get_player_game_logs
-from src.preprossessing.data_cleaner import (
+from src.preprocessing.data_cleaner import (
     remove_duplicates,
     handle_missing_values,
     filter_minimum_minutes,
     standardize_column_names,
     detect_and_remove_outliers
 )
-from src.preprossessing.feature_engineer import engineer_features
+from src.preprocessing.feature_engineer import engineer_features
 from src.models.player_predictor import PlayerPerformancePredictor, train_multiple_models
 from src.schemas.model_schemas import (
     ModelTrainingRequest,

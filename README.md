@@ -75,13 +75,9 @@ predictions = requests.post(
 )
 ```
 
-See [QUICKSTART_API.md](QUICKSTART_API.md) for detailed API usage.
-
 ## Documentation
 
 - [API Documentation](API_DOCUMENTATION.md) - Complete API reference
-- [Quick Start Guide](QUICKSTART_API.md) - Get started in 5 minutes
-- [Opponent Features](OPPONENT_FEATURES.md) - Matchup-based predictions guide
 - [Interactive API Docs](http://localhost:8000/docs) - Swagger UI (when server is running)
 
 ## Project Structure
@@ -95,7 +91,7 @@ NBA-Player-Statistics/
 ├── test_full_pipeline.py       # End-to-end tests
 ├── src/
 │   ├── data_collection/        # NBA API data collection
-│   ├── preprossessing/         # Data cleaning & feature engineering
+│   ├── preprocessing/          # Data cleaning & feature engineering
 │   ├── models/                 # ML models with hyperparameter tuning
 │   └── schemas/                # Pydantic validation schemas
 ├── data/                       # Data storage

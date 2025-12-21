@@ -85,7 +85,7 @@ def standardize_column_names(data):
     """
     Standardize column names to a consistent format.
     Note: We keep uppercase names for stat columns to maintain compatibility
-    with NBA API and feature engineering.
+    with NBA API and feature engineering. MIN is kept as-is for consistency.
     
     Args:
         data: pandas DataFrame
@@ -96,17 +96,14 @@ def standardize_column_names(data):
     data_df = pd.DataFrame(data) if not isinstance(data, pd.DataFrame) else data
     
     # Create a mapping for standardization
+    # Note: Keep MIN uppercase for compatibility with filter_minimum_minutes and feature engineering
     rename_map = {
-        'GAME_ID': 'game_id',
-        'GAME_DATE': 'game_date', 
-        'MATCHUP': 'matchup',
-        'MP': 'minutes',  # Some APIs use MP
-        'MIN': 'minutes',  # Most use MIN
+        'MP': 'MIN',  # Some APIs use MP, standardize to MIN
         'FG': 'FGM',  # Standardize to FGM (field goals made)
         'FG%': 'FG_PCT',  # Standardize percentage notation
     }
     
-    # Apply the renames, but keep most stat columns uppercase (PTS, AST, REB, etc.)
+    # Apply the renames, but keep most stat columns uppercase (PTS, AST, REB, MIN, etc.)
     return data_df.rename(columns=rename_map)
 
 #detect and remove outliers

@@ -194,48 +194,34 @@ def get_team_info(team_name_or_abbrev: str) -> dict:
         print(f"Error getting team info for {team_name_or_abbrev}: {e}")
         return None
 
-def get_opponent_stats(team_id: int, date: str) -> dict:
-    """
-    Get opponent defensive rating for a given data.
-    """
-    try:
-        time.sleep(1)
-        opponent_stats = teamgamelogs.TeamGameLogs(team_id=team_id, date=date).get_data_frames()[0]['DEF_RATING']
-        if opponent_stats is not None and not opponent_stats.empty:
-            return opponent_stats
-        else:
-            print(f"Opponent stats not found for {team_id} on {date}")
-            return None
-    except Exception as e:
-        print(f"Error getting opponent stats for {team_id} on {date}: {e}")
-        return None
-    
-def get_injury_report(date: str) -> dict:
-    """
-    Get injury report for a given date.
-    """
-    try:
-        time.sleep(1)
-        injury_report = teamgamelogs.InjuryReport(date=date).get_data_frames()[0]['INJURY_REPORT']
-        if injury_report is not None and not injury_report.empty:
-            return injury_report
-        else:
-            print(f"Injury report not found for {date}")
-            return None
-    except Exception as e:
-        print(f"Error getting injury report for {date}: {e}")
-        return None
 
-def save_raw_data(data: dict) -> str:
+def save_raw_data(data: dict, file_path: str = None) -> str:
     """
     Save raw data to a JSON file.
+    
+    Args:
+        data: Dictionary of data to save
+        file_path: Optional path to save to. If None, uses default data/raw.json
+        
+    Returns:
+        str: Success message or None on error
     """
-    time.sleep(1)
-    file_name = f"/Users/gabegaines/Desktop/python projects/NBA-Player-Statistics/data/raw/raw.json"
+    from pathlib import Path
+    
+    if file_path is None:
+        # Use relative path from project root
+        base_dir = Path(__file__).parent.parent.parent
+        file_path = base_dir / "data" / "raw.json"
+    else:
+        file_path = Path(file_path)
+    
+    # Ensure directory exists
+    file_path.parent.mkdir(parents=True, exist_ok=True)
+    
     try:
-        with open(file_name, 'a') as f:
-            json.dump(data, f)
-        return f"Data saved to {file_name}"
+        with open(file_path, 'w') as f:
+            json.dump(data, f, indent=2, default=str)
+        return f"Data saved to {file_path}"
     except Exception as e:
-        print(f"Error saving data to {file_name}: {e}")
+        print(f"Error saving data to {file_path}: {e}")
         return None

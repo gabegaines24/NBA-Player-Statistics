@@ -5,7 +5,7 @@ This creates synthetic NBA data to test the model without needing API calls.
 import pandas as pd
 import numpy as np
 from src.models.player_predictor import PlayerPerformancePredictor, train_multiple_models
-from src.preprossessing.feature_engineer import engineer_features
+from src.preprocessing.feature_engineer import engineer_features
 
 def create_synthetic_data(n_games=50):
     """Create synthetic NBA player game log data for testing."""

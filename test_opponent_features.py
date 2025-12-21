@@ -5,7 +5,7 @@ Run this in your virtual environment to verify the new matchup features work.
 """
 import pandas as pd
 import json
-from src.preprossessing.feature_engineer import engineer_features
+from src.preprocessing.feature_engineer import engineer_features
 
 def test_opponent_features():
     """Test that opponent-specific features are created correctly."""
