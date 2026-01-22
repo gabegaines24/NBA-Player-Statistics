@@ -6,9 +6,20 @@ import numpy as np
 import json
 import time
 
+def _normalize_name(name: str) -> str:
+    """Normalize a name for comparison (lowercase, remove accents, extra spaces)."""
+    import unicodedata
+    # Normalize unicode characters (remove accents)
+    normalized = unicodedata.normalize('NFKD', name)
+    normalized = ''.join(c for c in normalized if not unicodedata.combining(c))
+    # Lowercase and strip
+    return normalized.lower().strip()
+
+
 def _get_player_id(player_name: str) -> int:
     """
     Helper function to lookup player ID from player name using static players module.
+    Supports fuzzy matching for common misspellings.
     
     Args:
         player_name: Full name of the player (e.g., "LeBron James")
@@ -17,11 +28,66 @@ def _get_player_id(player_name: str) -> int:
         int: Player ID if found, None otherwise
     """
     try:
+        # First try exact match
         player_list = players.find_players_by_full_name(player_name)
         if player_list:
             return player_list[0]['id']
+        
+        # If not found, try fuzzy matching
+        all_players = players.get_active_players()
+        search_name = _normalize_name(player_name)
+        
+        best_match = None
+        best_score = 0
+        
+        for player in all_players:
+            full_name = player['full_name']
+            normalized_full = _normalize_name(full_name)
+            
+            # Check if search name is contained in player name or vice versa
+            if search_name in normalized_full or normalized_full in search_name:
+                # Prefer exact substring matches
+                score = len(search_name) / max(len(normalized_full), 1)
+                if score > best_score:
+                    best_score = score
+                    best_match = player
+                continue
+            
+            # Calculate similarity score (simple character matching)
+            search_parts = search_name.split()
+            name_parts = normalized_full.split()
+            
+            matches = 0
+            for sp in search_parts:
+                for np in name_parts:
+                    # Check if parts are similar (allow 1-2 character difference)
+                    if sp == np:
+                        matches += 2
+                    elif sp in np or np in sp:
+                        matches += 1
+                    elif len(sp) > 3 and len(np) > 3:
+                        # Check first 3 chars match (e.g., "Jason" vs "Jayson")
+                        if sp[:3] == np[:3]:
+                            matches += 1
+            
+            score = matches / max(len(search_parts) + len(name_parts), 1)
+            if score > best_score and score > 0.3:  # Minimum threshold
+                best_score = score
+                best_match = player
+        
+        if best_match:
+            print(f"Found player '{best_match['full_name']}' for search '{player_name}'")
+            return best_match['id']
         else:
-            print(f"Player '{player_name}' not found")
+            print(f"Player '{player_name}' not found. Please check the spelling.")
+            # Suggest similar names
+            suggestions = []
+            for player in all_players[:500]:  # Check first 500 active players
+                if any(part.lower() in _normalize_name(player['full_name']) 
+                       for part in player_name.split() if len(part) > 2):
+                    suggestions.append(player['full_name'])
+            if suggestions[:5]:
+                print(f"Did you mean: {', '.join(suggestions[:5])}?")
             return None
     except Exception as e:
         print(f"Error looking up player '{player_name}': {e}")
