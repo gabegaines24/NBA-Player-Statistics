@@ -68,6 +68,7 @@ class ModelTrainingResponse(BaseModel):
     target_column: str = Field(..., description="Target column predicted")
     metrics: ModelMetrics = Field(..., description="Training metrics")
     model_path: Optional[str] = Field(None, description="Path to saved model file")
+    model_id: Optional[str] = Field(None, description="Unique model ID for easy reference")
     feature_importance: Optional[List[Dict[str, Any]]] = Field(
         None,
         description="Top feature importance scores"

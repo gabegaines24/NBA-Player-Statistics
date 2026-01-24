@@ -22,6 +22,7 @@ from src.preprocessing.data_cleaner import (
 )
 from src.preprocessing.feature_engineer import engineer_features
 from src.models.player_predictor import PlayerPerformancePredictor, train_multiple_models
+from src.models.model_registry import get_registry
 from src.schemas.model_schemas import (
     ModelTrainingRequest,
     ModelTrainingResponse,
@@ -186,13 +187,32 @@ async def train_model(
             n_test_samples=metrics_dict['n_test_samples']
         )
         
+        # Register model in the registry for user-friendly access
+        registry = get_registry(str(MODEL_DIR))
+        registered_model = registry.register_model(
+            player_name=validated_request.player_name,
+            target_column=validated_request.target_column,
+            model_type=actual_model_type,
+            file_path=str(model_path),
+            metrics=metrics.model_dump(),
+            feature_importance=feature_importance,
+            training_config={
+                "season_year": validated_request.season_year,
+                "season_type": validated_request.season_type,
+                "num_seasons": getattr(validated_request, 'num_seasons', 1),
+                "min_minutes": validated_request.min_minutes,
+                "test_size": validated_request.test_size,
+            }
+        )
+        
         response = ModelTrainingResponse(
             success=True,
             model_type=actual_model_type,  # Return actual model type used
             target_column=validated_request.target_column,
             metrics=metrics,
             model_path=str(model_path),
-            feature_importance=feature_importance
+            feature_importance=feature_importance,
+            model_id=registered_model["id"]  # Include the friendly model ID
         )
         
         return response
@@ -302,12 +322,33 @@ async def train_model_with_tuning(
             n_test_samples=metrics_dict['n_test_samples']
         )
         
+        # Register model in the registry
+        registry = get_registry(str(MODEL_DIR))
+        registered_model = registry.register_model(
+            player_name=validated_request.player_name,
+            target_column=validated_request.target_column,
+            model_type=actual_model_type,
+            file_path=str(model_path),
+            metrics=metrics.model_dump(),
+            feature_importance=feature_importance,
+            training_config={
+                "season_year": validated_request.season_year,
+                "season_type": validated_request.season_type,
+                "num_seasons": getattr(validated_request, 'num_seasons', 1),
+                "min_minutes": validated_request.min_minutes,
+                "test_size": validated_request.test_size,
+                "tuned": True,
+                "n_iter": n_iter,
+            }
+        )
+        
         response = ModelTrainingResponse(
             success=True,
             model_type=actual_model_type,  # Return actual model type used
             target_column=validated_request.target_column,
             metrics=metrics,
             model_path=str(model_path),
+            model_id=registered_model["id"],
             feature_importance=feature_importance
         )
         
@@ -522,6 +563,217 @@ async def delete_model(model_filename: str):
         raise HTTPException(
             status_code=500,
             detail=f"Error deleting model: {str(e)}"
+        )
+
+
+# ==================== Model Registry Endpoints ====================
+# These endpoints provide user-friendly access to trained models
+
+@app.get("/registry/models")
+async def list_registered_models(player_name: Optional[str] = None):
+    """
+    List all registered models with user-friendly metadata.
+    
+    Args:
+        player_name: Optional filter by player name
+        
+    Returns:
+        List of model entries with display names and metrics
+    """
+    try:
+        registry = get_registry(str(MODEL_DIR))
+        models = registry.list_models(player_name)
+        
+        return {
+            "count": len(models),
+            "models": models
+        }
+        
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Error listing models: {str(e)}"
+        )
+
+
+@app.get("/registry/models/{model_id}")
+async def get_registered_model(model_id: str):
+    """
+    Get details for a specific registered model.
+    
+    Args:
+        model_id: The model's unique ID (short 8-character ID)
+        
+    Returns:
+        Model entry with full details
+    """
+    try:
+        registry = get_registry(str(MODEL_DIR))
+        model = registry.get_model(model_id)
+        
+        if model is None:
+            raise HTTPException(
+                status_code=404,
+                detail=f"Model {model_id} not found"
+            )
+        
+        return model
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Error getting model: {str(e)}"
+        )
+
+
+@app.delete("/registry/models/{model_id}")
+async def delete_registered_model(model_id: str):
+    """
+    Delete a model by its registry ID.
+    
+    Args:
+        model_id: The model's unique ID
+        
+    Returns:
+        Success message
+    """
+    try:
+        registry = get_registry(str(MODEL_DIR))
+        
+        # Get model info before deleting for the message
+        model = registry.get_model(model_id)
+        if model is None:
+            raise HTTPException(
+                status_code=404,
+                detail=f"Model {model_id} not found"
+            )
+        
+        display_name = model.get("display_name", model_id)
+        
+        success = registry.delete_model(model_id)
+        
+        if success:
+            return {
+                "success": True,
+                "message": f"Model '{display_name}' deleted successfully"
+            }
+        else:
+            raise HTTPException(
+                status_code=404,
+                detail=f"Model {model_id} not found"
+            )
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Error deleting model: {str(e)}"
+        )
+
+
+@app.get("/registry/models/{model_id}/predict")
+async def predict_with_registered_model(
+    model_id: str,
+    n_predictions: int = 5,
+    opponent_team: Optional[str] = None
+):
+    """
+    Make predictions using a registered model.
+    
+    Args:
+        model_id: The model's unique ID
+        n_predictions: Number of predictions to return
+        opponent_team: Optional opponent team for context
+        
+    Returns:
+        Prediction results
+    """
+    try:
+        registry = get_registry(str(MODEL_DIR))
+        model_entry = registry.get_model(model_id)
+        
+        if model_entry is None:
+            raise HTTPException(
+                status_code=404,
+                detail=f"Model {model_id} not found"
+            )
+        
+        # Load the model
+        model_path = Path(model_entry["file_path"])
+        if not model_path.exists():
+            raise HTTPException(
+                status_code=404,
+                detail=f"Model file not found"
+            )
+        
+        predictor = PlayerPerformancePredictor()
+        predictor.load_model(str(model_path))
+        
+        # Get recent data for the player
+        player_name = model_entry["player_name"]
+        training_config = model_entry.get("training_config", {})
+        
+        df = get_player_game_logs(
+            player_name=player_name,
+            season_type=training_config.get("season_type", "Regular Season"),
+            season_year=training_config.get("season_year", 2024),
+            num_seasons=1
+        )
+        
+        if df is None or df.empty:
+            raise HTTPException(
+                status_code=404,
+                detail=f"No recent data found for {player_name}"
+            )
+        
+        # Preprocess
+        df = standardize_column_names(df)
+        df = handle_missing_values(df)
+        
+        # Engineer features
+        target_col = model_entry["target_column"].replace("_NEXT", "").replace("_next", "")
+        df = engineer_features(df, target_column=target_col)
+        
+        # Make predictions
+        predictions, actuals = predictor.predict(df)
+        
+        # Get the most recent predictions
+        n = min(n_predictions, len(predictions))
+        recent_predictions = predictions[-n:].tolist()
+        recent_actuals = actuals[-n:].tolist() if actuals is not None else None
+        
+        # Get game info
+        game_dates = None
+        matchups = None
+        if 'GAME_DATE' in df.columns:
+            game_dates = df['GAME_DATE'].iloc[-n:].tolist()
+        if 'MATCHUP' in df.columns:
+            matchups = df['MATCHUP'].iloc[-n:].tolist()
+        
+        return {
+            "success": True,
+            "model_id": model_id,
+            "display_name": model_entry["display_name"],
+            "player_name": player_name,
+            "target": model_entry["target_display"],
+            "predictions": recent_predictions,
+            "actual_values": recent_actuals,
+            "game_dates": game_dates,
+            "matchups": matchups,
+            "model_metrics": model_entry["metrics"]
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        print(f"Error making predictions: {e}")
+        traceback.print_exc()
+        raise HTTPException(
+            status_code=500,
+            detail=f"Error making predictions: {str(e)}"
         )
 
 

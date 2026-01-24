@@ -6,6 +6,9 @@ import type {
   ModelsListResponse,
   HealthResponse,
   ApiError,
+  RegisteredModelsResponse,
+  RegisteredModel,
+  ModelPredictionResponse,
 } from "@/types/api"
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:8000"
@@ -84,6 +87,37 @@ class ApiClient {
     return this.request(`/models/${encodeURIComponent(filename)}`, {
       method: "DELETE",
     })
+  }
+
+  // ==================== Registry Endpoints ====================
+  // User-friendly model management
+
+  // List registered models
+  async listRegisteredModels(playerName?: string): Promise<RegisteredModelsResponse> {
+    const queryParams = playerName ? `?player_name=${encodeURIComponent(playerName)}` : ""
+    return this.request<RegisteredModelsResponse>(`/registry/models${queryParams}`)
+  }
+
+  // Get a registered model by ID
+  async getRegisteredModel(modelId: string): Promise<RegisteredModel> {
+    return this.request<RegisteredModel>(`/registry/models/${modelId}`)
+  }
+
+  // Delete a registered model
+  async deleteRegisteredModel(modelId: string): Promise<{ success: boolean; message: string }> {
+    return this.request(`/registry/models/${modelId}`, {
+      method: "DELETE",
+    })
+  }
+
+  // Get predictions from a registered model
+  async predictWithModel(
+    modelId: string,
+    nPredictions: number = 5
+  ): Promise<ModelPredictionResponse> {
+    return this.request<ModelPredictionResponse>(
+      `/registry/models/${modelId}/predict?n_predictions=${nPredictions}`
+    )
   }
 }
 

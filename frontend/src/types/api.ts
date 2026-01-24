@@ -80,6 +80,56 @@ export interface ApiError {
   detail: string
 }
 
+// ==================== Model Registry Types ====================
+// User-friendly model management
+
+export interface RegisteredModelMetrics {
+  test_r2: number
+  test_mae: number
+  test_rmse: number
+  train_r2: number
+  n_samples: number
+}
+
+export interface RegisteredModel {
+  id: string
+  display_name: string
+  player_name: string
+  target_column: string
+  target_display: string
+  model_type: string
+  model_type_display: string
+  file_path: string
+  created_at: string
+  metrics: RegisteredModelMetrics
+  feature_importance?: FeatureImportance[]
+  training_config?: {
+    season_year: number
+    season_type: string
+    num_seasons: number
+    min_minutes: number
+    test_size: number
+  }
+}
+
+export interface RegisteredModelsResponse {
+  count: number
+  models: RegisteredModel[]
+}
+
+export interface ModelPredictionResponse {
+  success: boolean
+  model_id: string
+  display_name: string
+  player_name: string
+  target: string
+  predictions: number[]
+  actual_values?: (number | null)[]
+  game_dates?: string[]
+  matchups?: string[]
+  model_metrics: RegisteredModelMetrics
+}
+
 // Friendly labels for non-technical users
 export const STAT_OPTIONS = [
   { value: "PTS", label: "Points" },

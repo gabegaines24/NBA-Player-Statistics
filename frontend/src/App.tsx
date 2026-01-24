@@ -3,10 +3,7 @@ import { Layout } from "@/components/Layout"
 import { Dashboard } from "@/pages/Dashboard"
 import { TrainModel } from "@/pages/TrainModel"
 import { Predictions } from "@/pages/Predictions"
-
-function ModelsPage() {
-  return <div className="text-center py-12 text-muted-foreground">Models page coming soon...</div>
-}
+import { Models } from "@/pages/Models"
 
 function App() {
   return (
@@ -16,7 +13,7 @@ function App() {
           <Route path="/" element={<Dashboard />} />
           <Route path="/train" element={<TrainModel />} />
           <Route path="/predictions" element={<Predictions />} />
-          <Route path="/models" element={<ModelsPage />} />
+          <Route path="/models" element={<Models />} />
         </Routes>
       </Layout>
     </BrowserRouter>
