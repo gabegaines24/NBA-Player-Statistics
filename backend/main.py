@@ -1,6 +1,12 @@
 """
 Main entry point for NBA Player Statistics ML Pipeline
+
+Usage:
+    python main.py          # Start the web API server (default)
+    python main.py --cli    # Run interactive command-line interface
+    python main.py --help   # Show help
 """
+import sys
 import pandas as pd
 import json
 from pathlib import Path
@@ -401,12 +407,86 @@ def main():
         traceback.print_exc()
 
 
+def run_api_server(host: str = "0.0.0.0", port: int = 8000):
+    """Start the FastAPI web server."""
+    import uvicorn
+    from api import app
+    
+    print("=" * 60)
+    print("NBA Player Statistics - API Server")
+    print("=" * 60)
+    print(f"\nStarting server at http://{host}:{port}")
+    print(f"API docs available at http://{host}:{port}/docs")
+    print("\nPress Ctrl+C to stop the server\n")
+    
+    uvicorn.run(app, host=host, port=port)
+
+
+def show_help():
+    """Display help information."""
+    print("""
+NBA Player Statistics ML Pipeline
+==================================
+
+Usage:
+    python main.py              Start the web API server (default)
+    python main.py --cli        Run interactive command-line interface
+    python main.py --port 8080  Start API server on custom port
+    python main.py --help       Show this help message
+
+Modes:
+    API Server (default):
+        Starts the FastAPI web server that powers the frontend.
+        Access the web app at http://localhost:8000
+        API documentation at http://localhost:8000/docs
+
+    CLI Mode (--cli):
+        Interactive command-line interface for training models.
+        Useful for testing or scripting without the web UI.
+
+Examples:
+    python main.py                  # Start API on port 8000
+    python main.py --port 3000      # Start API on port 3000
+    python main.py --cli            # Interactive CLI mode
+""")
+
+
 if __name__ == "__main__":
-    try:
-        main()
-    except KeyboardInterrupt:
-        print("\n\n❌ Training interrupted by user.")
-    except Exception as e:
-        print(f"\n\n❌ Unexpected error: {e}")
-        import traceback
-        traceback.print_exc()
+    args = sys.argv[1:]
+    
+    # Parse arguments
+    if "--help" in args or "-h" in args:
+        show_help()
+        sys.exit(0)
+    
+    if "--cli" in args:
+        # Run interactive CLI mode
+        try:
+            main()
+        except KeyboardInterrupt:
+            print("\n\n Training interrupted by user.")
+        except Exception as e:
+            print(f"\n\n Unexpected error: {e}")
+            import traceback
+            traceback.print_exc()
+    else:
+        # Default: run API server
+        port = 8000
+        
+        # Check for custom port
+        if "--port" in args:
+            try:
+                port_idx = args.index("--port")
+                port = int(args[port_idx + 1])
+            except (IndexError, ValueError):
+                print("Error: --port requires a valid port number")
+                sys.exit(1)
+        
+        try:
+            run_api_server(port=port)
+        except KeyboardInterrupt:
+            print("\n\nServer stopped.")
+        except Exception as e:
+            print(f"\n\nError starting server: {e}")
+            import traceback
+            traceback.print_exc()

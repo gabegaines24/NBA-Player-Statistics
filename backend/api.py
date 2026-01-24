@@ -1,6 +1,11 @@
 """
 FastAPI application for NBA Player Statistics ML Pipeline.
 Provides REST API endpoints for model training and predictions.
+
+Note: Use main.py as the entry point:
+    python main.py          # Start API server (default)
+    python main.py --cli    # Interactive CLI mode
+    python main.py --help   # Show all options
 """
 from fastapi import FastAPI, HTTPException, BackgroundTasks
 from fastapi.responses import JSONResponse
@@ -777,7 +782,10 @@ async def predict_with_registered_model(
         )
 
 
+# Note: Prefer running via main.py for the full experience
+# Usage: python main.py (starts API server by default)
 if __name__ == "__main__":
     import uvicorn
+    print("Tip: Use 'python main.py' for more options (--cli, --port, --help)")
     uvicorn.run(app, host="0.0.0.0", port=8000)
 
