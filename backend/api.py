@@ -103,11 +103,13 @@ async def train_model(
         
         print(f"Training model for {validated_request.player_name}...")
         
-        # Step 1: Collect data
+        # Step 1: Collect data (use num_seasons for more training data)
+        num_seasons = getattr(validated_request, 'num_seasons', 2)
         df = get_player_game_logs(
             player_name=validated_request.player_name,
             season_type=validated_request.season_type,
-            season_year=validated_request.season_year
+            season_year=validated_request.season_year,
+            num_seasons=num_seasons
         )
         
         if df is None or df.empty:
@@ -227,11 +229,13 @@ async def train_model_with_tuning(
         
         print(f"Training model with hyperparameter tuning for {validated_request.player_name}...")
         
-        # Step 1: Collect data
+        # Step 1: Collect data (use num_seasons for more training data)
+        num_seasons = getattr(validated_request, 'num_seasons', 2)
         df = get_player_game_logs(
             player_name=validated_request.player_name,
             season_type=validated_request.season_type,
-            season_year=validated_request.season_year
+            season_year=validated_request.season_year,
+            num_seasons=num_seasons
         )
         
         if df is None or df.empty:

@@ -34,6 +34,7 @@ class ModelTrainingRequest(BaseModel):
     )
     season_type: str = Field(default="Regular Season", description="Season type")
     season_year: int = Field(default=2024, ge=2000, le=2100, description="Season year")
+    num_seasons: int = Field(default=2, ge=1, le=5, description="Number of seasons to use for training (more = better accuracy)")
     min_minutes: int = Field(default=10, ge=0, le=48, description="Minimum minutes played filter")
     test_size: float = Field(default=0.2, gt=0, lt=1, description="Test set size proportion")
     compare_models: bool = Field(default=False, description="Whether to compare multiple models")

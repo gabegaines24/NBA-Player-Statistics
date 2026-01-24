@@ -38,27 +38,31 @@ class PlayerPerformancePredictor:
         self._initialize_model()
     
     def _initialize_model(self):
-        """Initialize the ML model based on model_type."""
+        """Initialize the ML model based on model_type with conservative hyperparameters to prevent overfitting."""
         if self.model_type == 'random_forest':
             self.model = RandomForestRegressor(
-                n_estimators=100,
-                max_depth=10,
-                min_samples_split=5,
-                min_samples_leaf=2,
+                n_estimators=50,        # Fewer trees to reduce overfitting
+                max_depth=5,            # Shallower trees for better generalization
+                min_samples_split=10,   # Require more samples to split
+                min_samples_leaf=5,     # Require more samples in leaves
+                max_features='sqrt',    # Use subset of features
                 random_state=42,
                 n_jobs=-1
             )
         elif self.model_type == 'gradient_boosting':
             self.model = GradientBoostingRegressor(
-                n_estimators=100,
-                max_depth=5,
-                learning_rate=0.1,
+                n_estimators=50,        # Fewer boosting rounds
+                max_depth=3,            # Shallow trees
+                learning_rate=0.05,     # Slower learning
+                subsample=0.8,          # Use 80% of data per tree
+                min_samples_split=10,
+                min_samples_leaf=5,
                 random_state=42
             )
         elif self.model_type == 'linear':
             self.model = LinearRegression()
         elif self.model_type == 'ridge':
-            self.model = Ridge(alpha=1.0)
+            self.model = Ridge(alpha=10.0)  # Higher regularization
         else:
             raise ValueError(f"Unknown model_type: {self.model_type}")
     
@@ -142,15 +146,44 @@ class PlayerPerformancePredictor:
         # Select only numeric columns for features
         feature_cols = [col for col in feature_cols if pd.api.types.is_numeric_dtype(df[col])]
         
-        # Store feature columns for later use
-        if is_training:
-            self.feature_columns = feature_cols
-        
         # Select features
         features = df[feature_cols].copy()
         
         # Handle any remaining NaN values
         features = features.fillna(features.median())
+        
+        # Feature selection: limit features based on sample size to prevent overfitting
+        # Rule of thumb: max features = samples / 5 (at least 5 samples per feature)
+        if is_training:
+            n_samples = len(features)
+            max_features = max(10, n_samples // 5)  # At least 10 features, at most samples/5
+            
+            if len(feature_cols) > max_features:
+                print(f"  Reducing features from {len(feature_cols)} to {max_features} (based on {n_samples} samples)")
+                
+                # Use correlation with target to select best features
+                correlations = {}
+                for col in feature_cols:
+                    if features[col].std() > 0:  # Skip constant columns
+                        corr = abs(features[col].corr(target))
+                        if not pd.isna(corr):
+                            correlations[col] = corr
+                
+                # Sort by correlation and take top features
+                sorted_features = sorted(correlations.items(), key=lambda x: x[1], reverse=True)
+                selected_features = [f[0] for f in sorted_features[:max_features]]
+                
+                # Always include rolling averages of target if available
+                target_base = self.target_column.replace('_next', '')
+                for col in feature_cols:
+                    if target_base in col and 'rolling' in col and col not in selected_features:
+                        if len(selected_features) < max_features + 3:  # Allow a few extra
+                            selected_features.append(col)
+                
+                feature_cols = selected_features
+                features = features[feature_cols]
+            
+            self.feature_columns = feature_cols
         
         return features, target
     

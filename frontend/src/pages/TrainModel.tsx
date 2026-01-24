@@ -21,6 +21,7 @@ interface FormData {
   modelType: string
   seasonType: string
   seasonYear: number
+  numSeasons: number
 }
 
 export function TrainModel() {
@@ -32,6 +33,7 @@ export function TrainModel() {
     modelType: "random_forest",
     seasonType: "Regular Season",
     seasonYear: 2024,
+    numSeasons: 2,
   })
   const [isTraining, setIsTraining] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -67,6 +69,7 @@ export function TrainModel() {
       model_type: formData.modelType,
       season_type: formData.seasonType,
       season_year: formData.seasonYear,
+      num_seasons: formData.numSeasons,
     }
 
     try {
@@ -164,6 +167,7 @@ export function TrainModel() {
                     modelType: "random_forest",
                     seasonType: "Regular Season",
                     seasonYear: 2024,
+                    numSeasons: 2,
                   })
                 }}
               >
@@ -250,7 +254,7 @@ export function TrainModel() {
                   Enter the full name of an NBA player
                 </p>
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-3 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="seasonYear">Season Year</Label>
                   <Input
@@ -274,6 +278,24 @@ export function TrainModel() {
                       setFormData({ ...formData, seasonType: e.target.value })
                     }
                   />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="numSeasons">Seasons to Use</Label>
+                  <Select
+                    id="numSeasons"
+                    options={[
+                      { value: "1", label: "1 season" },
+                      { value: "2", label: "2 seasons" },
+                      { value: "3", label: "3 seasons" },
+                      { value: "4", label: "4 seasons" },
+                      { value: "5", label: "5 seasons" },
+                    ]}
+                    value={String(formData.numSeasons)}
+                    onChange={(e) =>
+                      setFormData({ ...formData, numSeasons: parseInt(e.target.value) })
+                    }
+                  />
+                  <p className="text-xs text-muted-foreground">More = better accuracy</p>
                 </div>
               </div>
             </div>

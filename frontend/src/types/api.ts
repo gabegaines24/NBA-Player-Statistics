@@ -25,6 +25,7 @@ export interface TrainingRequest {
   model_type?: string
   season_type?: string
   season_year?: number
+  num_seasons?: number
   min_minutes?: number
   test_size?: number
   compare_models?: boolean

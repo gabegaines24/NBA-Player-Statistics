@@ -123,14 +123,15 @@ def _get_team_id(team_name_or_abbrev: str) -> int:
         return None
 
 
-def get_player_game_logs(player_name: str, season_type: str = 'Regular Season', season_year: int = 2024) -> pd.DataFrame:
+def get_player_game_logs(player_name: str, season_type: str = 'Regular Season', season_year: int = 2024, num_seasons: int = 1) -> pd.DataFrame:
     """
-    Get game logs for a player in a given season.
+    Get game logs for a player across one or more seasons.
     
     Args:
         player_name: Full name of the player (e.g., "LeBron James")
         season_type: Type of season - 'Regular Season' or 'Playoffs'
-        season_year: Season year (e.g., 2024 for 2024-2025 season)
+        season_year: Most recent season year (e.g., 2024 for 2024-2025 season)
+        num_seasons: Number of seasons to fetch (1-5). More seasons = more training data.
         
     Returns:
         pd.DataFrame: Game logs DataFrame if successful, None otherwise
@@ -141,30 +142,47 @@ def get_player_game_logs(player_name: str, season_type: str = 'Regular Season', 
         if player_id is None:
             return None
         
-        # Make API call using endpoint
-        # Note: PlayerGameLogs endpoint doesn't filter by player_id directly
-        # We need to get all logs and filter, or use player_id_nullable parameter
-        time.sleep(1)
+        # Limit num_seasons to reasonable range
+        num_seasons = max(1, min(5, num_seasons))
         
-        # Format season string (e.g., "2023-24")
-        season_str = f"{season_year-1}-{str(season_year)[-2:]}"
+        all_game_logs = []
         
-        game_logs = playergamelogs.PlayerGameLogs(
-            season_nullable=season_str,
-            season_type_nullable=season_type
-        ).get_data_frames()[0]
-        
-        # Filter for the specific player
-        if game_logs is not None and not game_logs.empty:
-            game_logs = game_logs[game_logs['PLAYER_ID'] == player_id]
+        for i in range(num_seasons):
+            year = season_year - i
+            # Format season string (e.g., "2023-24")
+            season_str = f"{year-1}-{str(year)[-2:]}"
             
-            if not game_logs.empty:
-                return game_logs
-            else:
-                print(f"No game logs found for {player_name} in {season_str}")
-                return None
+            print(f"Fetching {season_str} {season_type} data...")
+            time.sleep(1)  # Rate limiting
+            
+            try:
+                game_logs = playergamelogs.PlayerGameLogs(
+                    season_nullable=season_str,
+                    season_type_nullable=season_type
+                ).get_data_frames()[0]
+                
+                # Filter for the specific player
+                if game_logs is not None and not game_logs.empty:
+                    player_logs = game_logs[game_logs['PLAYER_ID'] == player_id]
+                    
+                    if not player_logs.empty:
+                        player_logs = player_logs.copy()
+                        player_logs['SEASON'] = season_str
+                        all_game_logs.append(player_logs)
+                        print(f"  Found {len(player_logs)} games in {season_str}")
+            except Exception as e:
+                print(f"  Could not fetch {season_str}: {e}")
+                continue
+        
+        if all_game_logs:
+            combined = pd.concat(all_game_logs, ignore_index=True)
+            # Sort by date
+            if 'GAME_DATE' in combined.columns:
+                combined = combined.sort_values('GAME_DATE').reset_index(drop=True)
+            print(f"Total: {len(combined)} games across {len(all_game_logs)} season(s)")
+            return combined
         else:
-            print(f"Game logs not found for {player_name}")
+            print(f"No game logs found for {player_name}")
             return None
 
     except Exception as e:
